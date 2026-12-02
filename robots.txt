@@ -1,0 +1,8 @@
+# robots.txt for launch (domain placeholder). Goes live only when the real domain is set.
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /thanks.html
+Disallow: /upsell.html
+
+Sitemap: https://[DOMAIN]/sitemap.xml

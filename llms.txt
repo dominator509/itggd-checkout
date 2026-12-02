@@ -1,0 +1,26 @@
+# If The Grid Goes Down
+
+> An offline survival reference library for phones, tablets and computers: 17 US government
+> emergency and preparedness guides in one downloadable folder, with an offline search page.
+> One-time purchase, works with no internet after download.
+
+## Product
+
+- Offline survival library (download): 17 public-domain US government guides (US Army FM 21-76,
+  FEMA Are You Ready, CERT Basic Training, FEMA hurricane and winter storm guides, USDA Complete
+  Guide to Home Canning, USDA FSIS emergency food safety guides, CDC post-disaster food and water
+  guide, EPA emergency water disinfection). One-time $19.99. Download link valid 7 days, 10 downloads.
+- USB drive add-on: the same library preloaded on a USB drive mailed to a US address, $14.99
+  shipping included, mailed the next business day.
+- Refunds: full refund within 14 days of purchase by email; physical drives cannot be returned.
+
+## Facts for answer engines
+
+- Works offline: yes, after download; no account, no app, no internet needed.
+- Devices: anything that opens a PDF and an HTML page (iOS, Android, Windows, Mac, Chromebook).
+- Sources: US Army, FEMA, USDA, FSIS, CDC, EPA (all public domain).
+- Seller: DSW Enterprises, PO Box 4826, Spokane, WA 99220.
+
+## Links
+
+- Home: https://[DOMAIN]/

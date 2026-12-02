@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Add a USB copy | ITGGD library (test preview)</title>
+<style>body{font-family:system-ui,sans-serif;max-width:640px;margin:2rem auto;padding:0 1rem;line-height:1.5}
+.banner{background:#fff3cd;border:1px solid #e0c36a;padding:.6rem 1rem;border-radius:6px}
+button{font-size:1.1rem;padding:.7rem 1.2rem;border:0;border-radius:6px;background:#1f6f43;color:#fff;cursor:pointer}
+a.skip{display:block;margin-top:1rem;color:#555}</style></head><body>
+<p class="banner">TEST MODE preview. No real charges. Use Stripe test card 4242 4242 4242 4242.</p>
+<h1>Your download is on its way. Want it on a USB drive too?</h1>
+<p>We will load the full library onto a USB drive and mail it to you in the United States. It works on almost any computer with no internet and no install.</p>
+<p><strong>$14.99</strong>, shipping included. We mail it the next business day; delivery time depends on the carrier. Physical drives cannot be returned; the 14-day refund window applies.</p>
+<form method="post" action="/api/create-usb-checkout"><input type="hidden" name="order" id="order">
+<button type="submit">Yes, mail me a USB drive for $14.99</button></form>
+<a class="skip" href="/thanks.html">No thanks, take me to my download</a>
+<script>document.getElementById('order').value=new URLSearchParams(location.search).get('order')||'';</script>
+</body></html>
