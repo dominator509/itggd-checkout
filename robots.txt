@@ -3,6 +3,7 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /thanks.html
+Disallow: /subscribed.html
 Disallow: /upsell.html
 
 Sitemap: https://[DOMAIN]/sitemap.xml

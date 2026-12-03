@@ -2,9 +2,9 @@
 
 Cloudflare Pages site plus Pages Functions for a one-time digital download and an optional mailed USB add-on.
 
-- `index.html`, `upsell.html`, `thanks.html`: static pages (noindex while in test).
-- `functions/api/`: `create-checkout` and `create-usb-checkout` (Stripe Checkout, test key only), `stripe-webhook` (signature check, dedupe, token, email, fulfillment), `download` (token-gated), `trepstar` (USB fulfillment API), `origin-check` (cross-site POST guard).
-- `schema.sql`, `migrate-v2.sql`: D1 schema.
+- `index.html` (free checklist opt-in), `subscribed.html`, `offer.html` ($19.99 library), `upsell.html` (USB add-on), `thanks.html`, `funnel.css`, `first-72-hours.pdf` (lead magnet): the funnel, noindex while in test.
+- `functions/api/`: `create-checkout` and `create-usb-checkout` (Stripe Checkout, test key only), `stripe-webhook` (signature check, dedupe, token, email, fulfillment), `download` (token-gated), `trepstar` (USB fulfillment API), `origin-check` (cross-site POST guard), `subscribe` (checklist opt-in).
+- `schema.sql`, `migrate-v2.sql`, `migrate-v3.sql`: D1 schema.
 - `_headers`: security headers.
 - `robots.txt`, `sitemap.xml`, `llms.txt`: launch placeholders (`[DOMAIN]`).
 - `test/run.mjs`: Node test suite (`node test/run.mjs`).

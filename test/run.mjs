@@ -3,12 +3,14 @@ import { onRequestPost as hook } from '../functions/api/stripe-webhook.js';
 import { onRequestGet as download } from '../functions/api/download.js';
 import { onRequestPost as createMain } from '../functions/api/create-checkout.js';
 import { onRequestPost as createUsb } from '../functions/api/create-usb-checkout.js';
+import { onRequestPost as subscribe } from '../functions/api/subscribe.js';
 
 let pass = 0, fail = 0;
 const ok = (name, cond) => { cond ? pass++ : fail++; console.log((cond ? 'PASS' : 'FAIL') + ' ' + name); };
 
 // ---- mock D1 ----
 const rows = new Map(); // session_id -> row
+const subs = new Map();
 function makeStmt(sql) {
   return { bind(...args) { return {
     async first() {
@@ -21,7 +23,7 @@ function makeStmt(sql) {
       return null;
     },
     async run() {
-      if (sql.startsWith('INSERT OR IGNORE')) {
+      if (sql.startsWith('INSERT OR IGNORE INTO orders')) {
         const [session_id, kind, test, email, name, address_json, order_ref, download_token, token_expires] = args;
         if (rows.has(session_id)) return { meta: { changes: 0 } };
         rows.set(session_id, { session_id, kind, test, email, name, address_json, order_ref, download_token, token_expires, download_count: 0, status: 'queued' });
@@ -32,6 +34,7 @@ function makeStmt(sql) {
         for (const r of rows.values()) if (r.download_token === token && r.download_count < 10) { r.download_count++; return { meta: { changes: 1 } }; }
         return { meta: { changes: 0 } };
       }
+      if (sql.startsWith('INSERT OR IGNORE INTO subscribers')) { const [email, source, test] = args; if (!subs.has(email)) subs.set(email, { email, source, test }); return { meta: { changes: 1 } }; }
       if (sql.startsWith('UPDATE orders SET status=')) { const [status, sid] = args; rows.get(sid).status = status; return { meta: { changes: 1 } }; }
       throw new Error('unexpected SQL: ' + sql);
     }
@@ -127,6 +130,18 @@ const usbReq = o => new Request('https://site.test/api/create-usb-checkout', { m
 ok('usb same-origin allowed', (await createUsb({ request: usbReq('https://site.test'), env: cEnv })).status === 303);
 ok('usb cross-origin refused 403', (await createUsb({ request: usbReq('https://evil.example'), env: cEnv })).status === 403);
 ok('live key still refused', (await createMain({ request: post('https://site.test'), env: { ...cEnv, STRIPE_SECRET_KEY: 'sk_live_x' } })).status === 503);
+
+// ---- subscribe (free checklist opt-in) ----
+const sEnv = { DB, SITE_URL: 'https://site.test', STRIPE_SECRET_KEY: 'sk_test_x', RESEND_API_KEY: 're_x', MAIL_FROM: 'a@b.test', TEST_SINK: 'delivered@resend.dev' };
+const subReq = (fields, origin) => { const f = new FormData(); for (const [k, v] of Object.entries(fields)) f.set(k, v); return new Request('https://site.test/api/subscribe', { method: 'POST', body: f, headers: origin ? { origin } : {} }); };
+mails = [];
+let sr = await subscribe({ request: subReq({ email: ' Buyer@Test.dev ' }, 'https://site.test'), env: sEnv });
+ok('subscribe: valid -> 303 to /subscribed.html', sr.status === 303 && sr.headers.get('location').endsWith('/subscribed.html'));
+ok('subscribe: stored lowercase, test flag', subs.has('buyer@test.dev') && subs.get('buyer@test.dev').test === 1);
+ok('subscribe: mail goes to sink only', mails.length === 1 && mails[0].body.includes('delivered@resend.dev') && !mails[0].body.includes('buyer@test.dev'));
+ok('subscribe: invalid email -> 400', (await subscribe({ request: subReq({ email: 'nope' }), env: sEnv })).status === 400);
+ok('subscribe: honeypot -> fake success, nothing stored', (await subscribe({ request: subReq({ email: 'bot@x.dev', website: 'spam' }), env: sEnv })).status === 303 && !subs.has('bot@x.dev'));
+ok('subscribe: cross-origin -> 403', (await subscribe({ request: subReq({ email: 'x@y.dev' }, 'https://evil.example'), env: sEnv })).status === 403);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

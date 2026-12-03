@@ -16,7 +16,7 @@ export async function onRequestPost({ request, env }) {
     'metadata[kind]': 'itggd_library',
     customer_creation: 'always',
     success_url: env.SITE_URL + '/upsell.html?order={CHECKOUT_SESSION_ID}',
-    cancel_url: env.SITE_URL + '/',
+    cancel_url: env.SITE_URL + '/offer.html',
   });
   const r = await fetch('https://api.stripe.com/v1/checkout/sessions', {
     method: 'POST',
