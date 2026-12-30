@@ -4,6 +4,7 @@ import { onRequestGet as download } from '../functions/api/download.js';
 import { onRequestPost as createMain } from '../functions/api/create-checkout.js';
 import { onRequestPost as createUsb } from '../functions/api/create-usb-checkout.js';
 import { onRequestPost as subscribe } from '../functions/api/subscribe.js';
+import { onRequestGet as confirmGet, onRequestPost as confirmPost } from '../functions/api/confirm.js';
 
 let pass = 0, fail = 0;
 const ok = (name, cond) => { cond ? pass++ : fail++; console.log((cond ? 'PASS' : 'FAIL') + ' ' + name); };
@@ -14,6 +15,7 @@ const subs = new Map();
 function makeStmt(sql) {
   return { bind(...args) { return {
     async first() {
+      if (sql.startsWith('SELECT email, status, token_expires FROM subscribers')) return [...subs.values()].find(r => r.token === args[0]) || null;
       if (sql.startsWith('SELECT download_count')) {
         const [token] = args;
         for (const r of rows.values()) if (r.download_token === token && r.kind === 'itggd_library')
@@ -34,7 +36,10 @@ function makeStmt(sql) {
         for (const r of rows.values()) if (r.download_token === token && r.download_count < 10) { r.download_count++; return { meta: { changes: 1 } }; }
         return { meta: { changes: 0 } };
       }
-      if (sql.startsWith('INSERT OR IGNORE INTO subscribers')) { const [email, source, test] = args; if (!subs.has(email)) subs.set(email, { email, source, test }); return { meta: { changes: 1 } }; }
+      if (sql.startsWith('INSERT OR IGNORE INTO subscribers')) { const [email, source, test] = args; if (!subs.has(email)) subs.set(email, { email, source, test, status: 'pending' }); return { meta: { changes: 1 } }; }
+      if (sql.startsWith('UPDATE subscribers SET token=?')) { const [token, exp, email, cutoff] = args; const r = subs.get(email); if (!r || r.status !== 'pending' || !(r.token_expires == null || r.token_expires < cutoff)) return { meta: { changes: 0 } }; r.token = token; r.token_expires = exp; return { meta: { changes: 1 } }; }
+      if (sql.startsWith('UPDATE subscribers SET token_expires=NULL')) { subs.get(args[0]).token_expires = null; return { meta: { changes: 1 } }; }
+      if (sql.startsWith("UPDATE subscribers SET status='confirmed'")) { const r = [...subs.values()].find(x => x.token === args[0] && x.status === 'pending'); if (r) r.status = 'confirmed'; return { meta: { changes: r ? 1 : 0 } }; }
       if (sql.startsWith('UPDATE orders SET status=')) { const [status, sid] = args; rows.get(sid).status = status; return { meta: { changes: 1 } }; }
       throw new Error('unexpected SQL: ' + sql);
     }
@@ -142,6 +147,22 @@ ok('subscribe: mail goes to sink only', mails.length === 1 && mails[0].body.incl
 ok('subscribe: invalid email -> 400', (await subscribe({ request: subReq({ email: 'nope' }), env: sEnv })).status === 400);
 ok('subscribe: honeypot -> fake success, nothing stored', (await subscribe({ request: subReq({ email: 'bot@x.dev', website: 'spam' }), env: sEnv })).status === 303 && !subs.has('bot@x.dev'));
 ok('subscribe: cross-origin -> 403', (await subscribe({ request: subReq({ email: 'x@y.dev' }, 'https://evil.example'), env: sEnv })).status === 403);
+
+// ---- double opt-in confirm ----
+const row = subs.get('buyer@test.dev');
+ok('optin: pending, confirm link only, no checklist yet', row.status === 'pending' && mails[0].body.includes('/api/confirm?token=' + row.token) && !mails[0].body.includes('first-72-hours.pdf'));
+await subscribe({ request: subReq({ email: 'buyer@test.dev' }), env: sEnv });
+ok('optin: immediate resubmit sends nothing', mails.length === 1);
+const cGet = t => confirmGet({ request: new Request('https://site.test/api/confirm?token=' + t), env: sEnv });
+const cPost = t => { const f = new FormData(); f.set('token', t); return confirmPost({ request: new Request('https://site.test/api/confirm', { method: 'POST', body: f }), env: sEnv }); };
+ok('confirm: GET shows button and changes nothing', (await (await cGet(row.token)).text()).includes('Confirm my email') && row.status === 'pending' && mails.length === 1);
+ok('confirm: bad token -> 400', (await cPost('a'.repeat(64))).status === 400);
+let cr = await cPost(row.token);
+ok('confirm: POST -> confirmed page, checklist sent to sink', cr.status === 303 && cr.headers.get('location').endsWith('/confirmed.html') && row.status === 'confirmed' && mails.length === 2 && mails[1].body.includes('first-72-hours.pdf') && mails[1].body.includes('delivered@resend.dev'));
+await cPost(row.token);
+ok('confirm: second tap sends no second mail', mails.length === 2);
+row.token_expires = 1;
+ok('confirm: expired -> 400', (await cGet(row.token)).status === 400);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

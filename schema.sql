@@ -16,5 +16,8 @@ CREATE TABLE IF NOT EXISTS subscribers (
   email TEXT PRIMARY KEY,
   source TEXT NOT NULL,
   test INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',  -- pending | confirmed
+  token TEXT, token_expires INTEGER, confirmed_at TEXT,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE INDEX IF NOT EXISTS idx_subscribers_token ON subscribers(token);
