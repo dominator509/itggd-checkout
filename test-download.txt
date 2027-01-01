@@ -1,0 +1,5 @@
+ITGGD test download fixture.
+
+This harmless file is what a sandbox (test-mode) order downloads. It stands in for the
+real library zip so the full purchase-to-download flow can be exercised without touching
+the product file. It contains no product content.

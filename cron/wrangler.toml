@@ -1,0 +1,8 @@
+name = "itggd-weekly-cron"
+main = "worker.js"
+compatibility_date = "2026-11-27"
+workers_dev = false
+[vars]
+TARGET = "https://itggd-checkout-test.pages.dev/api/weekly"
+[triggers]
+crons = ["0 17 * * *"]
