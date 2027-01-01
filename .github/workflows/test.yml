@@ -1,0 +1,21 @@
+name: tests
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # rollback-check.mjs and migrations-check.py read git history
+      # rollback-check pins the reviewed rollback commit by SHA; fetch its ref so the object
+      # exists in this detached checkout (the SHA pin, not the ref, is what gets verified).
+      - run: git fetch --no-tags origin +refs/heads/rollback-v7r:refs/remotes/origin/rollback-v7r
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: node test/run.mjs
+      - run: node test/rollback-check.mjs
+      - run: python3 test/migrations-check.py

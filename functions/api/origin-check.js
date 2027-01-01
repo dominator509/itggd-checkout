@@ -1,10 +1,10 @@
-// Shared hardening for the checkout POST endpoints: reject obvious cross-site form posts.
+// Shared hardening for the checkout and opt-in POST endpoints: reject cross-site form posts.
 // Legit buyers post from pages on SITE_URL. Missing headers (rare, privacy tools) are allowed
-// through so real checkouts are never broken; only a positively foreign origin is refused.
+// through so real checkouts are never broken. A foreign, opaque ("null") or malformed origin is refused.
 export function foreignOrigin(request, env) {
-  const siteHost = (() => { try { return new URL(env.SITE_URL).host; } catch { return null; } })();
-  if (!siteHost) return false;
+  let site;
+  try { site = new URL(env.SITE_URL).origin; } catch { return false; }
   const source = request.headers.get('origin') || request.headers.get('referer');
   if (!source) return false;
-  try { return new URL(source).host !== siteHost; } catch { return false; }
+  try { return new URL(source).origin !== site; } catch { return true; }
 }
